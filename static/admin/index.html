@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Samarth Agri - Admin Panel</title>
+    <link rel="stylesheet" href="/static/admin/styles.css">
+</head>
+
+<body>
+    <div id="app">
+
+        <!-- Login View -->
+        <div id="login-view" class="login-page">
+            <div class="login-card">
+                <div class="branding">
+                    <img src="/static/sales/logo.png" alt="Samarth Agri Logo"
+                        style="width: 180px; margin-bottom: 2rem;">
+                </div>
+                <form id="admin-login-form">
+                    <input type="text" id="username" placeholder="Username">
+                    <input type="password" id="password" placeholder="Password">
+                    <p id="error-msg" style="color:red; display:none; font-size: 0.9rem; margin-bottom: 1rem;"></p>
+                    <button type="submit">LOG IN</button>
+                    <p style="margin-top: 1rem; color: #888; font-size: 0.8rem;">Admin Portal</p>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard View (Protected) -->
+    <div id="dashboard-view" class="dashboard-container" style="display: none;">
+        <div class="sidebar">
+            <h3>SAMARTH AGRI</h3>
+            <div class="nav-item active">Dashboard</div>
+            <div class="nav-item">Salespersons</div>
+            <div class="nav-item">Clients</div>
+            <div class="nav-item">Zones</div>
+            <div class="nav-item" onclick="logout()" style="margin-top:2rem; color:#ff9f43;">Logout</div>
+        </div>
+
+        <div class="main-content">
+            <h2>Overview</h2>
+
+            <!-- Use actual stats from API here -->
+            <div class="stats-grid">
+                <div class="card">
+                    <p>Active Clients</p>
+                    <h1 class="count-value" id="count-clients">--</h1>
+                </div>
+                <div class="card">
+                    <p>Salespersons</p>
+                    <h1 class="count-value" id="count-sales">--</h1>
+                </div>
+                <div class="card">
+                    <p>Total Outstanding</p>
+                    <h1 class="count-value" id="count-money" style="color: red;">--</h1>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Recent Outstanding Records</h3>
+                <p style="color:#777;">(Real-time data from database)</p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Client Name</th>
+                            <th>Zone</th>
+                            <th>Balance Due</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recent-table">
+                        <!-- Populated via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    </div>
+    <script>
+        const API_BASE = '/api/v1';
+        let token = localStorage.getItem('samarth_admin_token');
+
+        if (token) {
+            showDashboard();
+        }
+
+        document.getElementById('admin-login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const u = document.getElementById('username').value;
+            const p = document.getElementById('password').value;
+
+            try {
+                const formData = new FormData();
+                formData.append('username', u);
+                formData.append('password', p);
+
+                const res = await fetch('/auth/login', { method: 'POST', body: formData });
+                if (!res.ok) throw new Error('Invalid Login');
+
+                const data = await res.json();
+                if (data.role !== 'ADMIN') throw new Error('Not an Admin');
+
+                localStorage.setItem('samarth_admin_token', data.access_token);
+                token = data.access_token;
+                showDashboard();
+
+            } catch (err) {
+                document.getElementById('error-msg').innerText = err.message;
+                document.getElementById('error-msg').style.display = 'block';
+            }
+        });
+
+        function logout() {
+            localStorage.removeItem('samarth_admin_token');
+            location.reload();
+        }
+
+        async function showDashboard() {
+            document.getElementById('login-view').style.display = 'none';
+            document.getElementById('dashboard-view').style.display = 'flex';
+            loadStats();
+        }
+
+        // --- Navigation ---
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', (e) => {
+                if (e.target.innerText === 'Logout') return;
+
+                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+                e.target.classList.add('active');
+
+                const page = e.target.innerText;
+                const content = document.querySelector('.main-content');
+
+                if (page === 'Dashboard') {
+                    content.innerHTML = `
+                        <h2>Overview</h2>
+                        <div class="stats-grid">
+                            <div class="card"><p>Active Clients</p><h1 class="count-value" id="count-clients">--</h1></div>
+                            <div class="card"><p>Salespersons</p><h1 class="count-value" id="count-sales">--</h1></div>
+                            <div class="card"><p>Total Outstanding</p><h1 class="count-value" id="count-money" style="color: red;">--</h1></div>
+                        </div>
+                    `;
+                    loadStats();
+                } else if (page === 'Salespersons') {
+                    loadList('/admin/salespersons', ['Username', 'Active Status'], ['username', 'active']);
+                } else if (page === 'Clients') {
+                    loadList('/admin/clients', ['Client Name', 'Code'], ['name', 'code']);
+                } else if (page === 'Zones') {
+                    loadList('/admin/zones', ['Zone Name'], ['name']);
+                }
+            });
+        });
+
+        async function loadStats() {
+            try {
+                const res = await fetch('/api/v1/admin/dashboard-stats', { headers: { 'Authorization': `Bearer ${token}` } });
+                const stats = await res.json();
+                document.getElementById('count-clients').innerText = stats.clients;
+                document.getElementById('count-sales').innerText = stats.salespersons;
+                document.getElementById('count-money').innerText = `₹${stats.outstanding.toLocaleString()}`;
+            } catch (e) { console.error(e); }
+        }
+
+        async function loadList(endpoint, headers, keys) {
+            const content = document.querySelector('.main-content');
+            content.innerHTML = `<h2>Loading...</h2>`;
+
+            try {
+                const res = await fetch(`/api/v1${endpoint}`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const data = await res.json();
+
+                let ths = headers.map(h => `<th>${h}</th>`).join('');
+                let trs = data.map(row => `<tr>${keys.map(k => `<td>${row[k]}</td>`).join('')}</tr>`).join('');
+
+                content.innerHTML = `
+                    <h2>${headers[0]} List</h2>
+                    <div class="card">
+                        <table>
+                            <thead><tr>${ths}</tr></thead>
+                            <tbody>${trs}</tbody>
+                        </table>
+                    </div>
+                `;
+            } catch (e) {
+                content.innerHTML = `<h2 style="color:red">Error loading data</h2>`;
+            }
+        }
+    </script>
+    <script src="/static/admin/script.js"></script>
+</body>
+
+</html>

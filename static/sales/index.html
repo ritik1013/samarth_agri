@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Samarth Agri Sales</title>
+    <link rel="stylesheet" href="/static/sales/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://kit.fontawesome.com/your-font-awesome-key.js" crossorigin="anonymous"></script>
+</head>
+
+<body>
+    <!-- Login View -->
+    <div id="login-view" class="login-screen">
+        <div class="login-card">
+            <div class="branding">
+                <!-- Larger Logo for Sales -->
+                <img src="/static/sales/logo.png" alt="Samarth Agri Logo" class="logo"
+                    style="width: 220px; margin-bottom: 2rem;">
+                <p style="color: #666; font-size: 1rem; margin-top: 0; font-weight: 500;">Sales Portal</p>
+            </div>
+            <form id="login-form">
+                <div class="form-group">
+                    <input type="text" id="username" placeholder="Username" required>
+                </div>
+                <div class="form-group">
+                    <input type="password" id="password" placeholder="Password" required>
+                </div>
+                <!-- Error Message Container -->
+                <p id="error-msg" style="color:red; display:none; font-size: 0.9rem; margin-bottom: 1rem;"></p>
+                <button type="submit" class="btn-primary">Sign In</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- App Dashboard (Hidden Initially) -->
+    <div id="app-view" style="display: none;">
+
+        <!-- Header -->
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-left" style="display: flex; align-items: center; gap: 10px;">
+                <button id="back-btn" class="back-btn"
+                    style="display: none; border:none; background:none; font-size:1.5rem;">←</button>
+                <img src="/static/sales/logo.png" alt="Samarth" id="screen-title" class="header-logo">
+            </div>
+            <div style="position: relative;">
+                <div id="user-display" class="user-badge" onclick="toggleLogout()">SP</div>
+                <div id="logout-popover">
+                    <p style="margin: 0 0 10px 0; font-size: 0.9rem;">Confirm Logout?</p>
+                    <button onclick="logout()">Logout</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dynamic Content Area -->
+        <main id="content-area">
+            <!-- ZONE LIST -->
+            <div id="zone-list-container">
+                <!-- Zones Injected Here -->
+            </div>
+
+            <!-- CLIENT LIST (Within Zone) -->
+            <div id="client-list-container" style="display: none;">
+                <!-- Clients Injected Here -->
+            </div>
+
+            <!-- CLIENT DETAIL -->
+            <div id="client-detail-container" style="display: none;">
+                <div class="detail-container">
+                    <div class="summary-card">
+                        <p style="margin: 0; opacity: 0.9;">Total Outstanding</p>
+                        <h1 id="dt-total" class="total-due">₹0</h1>
+                        <p id="dt-name" style="margin: 0; font-weight: 600;">Client Name</p>
+                    </div>
+
+                    <div class="aging-grid">
+                        <div class="aging-item">
+                            <span class="aging-label">0-30 Days</span>
+                            <span id="dt-d0" class="aging-value">₹0</span>
+                        </div>
+                        <div class="aging-item">
+                            <span class="aging-label">31-60 Days</span>
+                            <span id="dt-d30" class="aging-value">₹0</span>
+                        </div>
+                        <div class="aging-item">
+                            <span class="aging-label">61-90 Days</span>
+                            <span id="dt-d60" class="aging-value">₹0</span>
+                        </div>
+                        <div class="aging-item">
+                            <span class="aging-label">91-120 Days</span>
+                            <span id="dt-d90" class="aging-value">₹0</span>
+                        </div>
+                        <div class="aging-item">
+                            <span class="aging-label">121-150 Days</span>
+                            <span id="dt-d120" class="aging-value">₹0</span>
+                        </div>
+                        <div class="aging-item">
+                            <span class="aging-label" style="color: var(--danger);">151+ Days</span>
+                            <span id="dt-d150" class="aging-value danger-text">₹0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="/static/sales/script.js"></script>
+</body>
+
+</html>
